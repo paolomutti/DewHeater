@@ -2,6 +2,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Adafruit_BME280.h>
+#include <EEPROM.h>
 #include "config.h"
 
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
@@ -74,6 +75,61 @@ uint8_t applyMinDuty(float output, uint8_t minDuty) {
   return (uint8_t)output;
 }
 
+// ---------- EEPROM settings ----------
+
+static const uint8_t EEPROM_MAGIC = 0xD1; // bump when the layout changes
+static const int     EEPROM_ADDR  = 0;
+
+struct Settings {
+  uint8_t magic;
+  float dewMarginC;
+  float ch2SetpointC;
+  float ch1Kp, ch1Ki, ch1Kd;
+  float ch2Kp, ch2Ki, ch2Kd;
+  uint8_t minDutyCh1;
+  uint8_t minDutyCh2;
+};
+
+void applySettings(const Settings &s) {
+  dewMarginC   = s.dewMarginC;
+  ch2SetpointC = s.ch2SetpointC;
+  minDutyCh1   = s.minDutyCh1;
+  minDutyCh2   = s.minDutyCh2;
+  pidCh1.kp = s.ch1Kp; pidCh1.ki = s.ch1Ki; pidCh1.kd = s.ch1Kd;
+  pidCh2.kp = s.ch2Kp; pidCh2.ki = s.ch2Ki; pidCh2.kd = s.ch2Kd;
+}
+
+bool loadSettings() {
+  Settings s;
+  EEPROM.get(EEPROM_ADDR, s);
+  if (s.magic != EEPROM_MAGIC) return false;
+  applySettings(s);
+  return true;
+}
+
+void saveSettings() {
+  Settings s;
+  s.magic = EEPROM_MAGIC;
+  s.dewMarginC   = dewMarginC;
+  s.ch2SetpointC = ch2SetpointC;
+  s.ch1Kp = pidCh1.kp; s.ch1Ki = pidCh1.ki; s.ch1Kd = pidCh1.kd;
+  s.ch2Kp = pidCh2.kp; s.ch2Ki = pidCh2.ki; s.ch2Kd = pidCh2.kd;
+  s.minDutyCh1   = minDutyCh1;
+  s.minDutyCh2   = minDutyCh2;
+  EEPROM.put(EEPROM_ADDR, s);
+}
+
+void loadDefaults() {
+  dewMarginC   = DEW_MARGIN_C;
+  ch2SetpointC = CH2_SETPOINT_C;
+  minDutyCh1   = MIN_DUTY_CH1;
+  minDutyCh2   = MIN_DUTY_CH2;
+  pidCh1.kp = CH1_KP; pidCh1.ki = CH1_KI; pidCh1.kd = CH1_KD;
+  pidCh2.kp = CH2_KP; pidCh2.ki = CH2_KI; pidCh2.kd = CH2_KD;
+  pidCh1.reset();
+  pidCh2.reset();
+}
+
 // ---------- Serial ----------
 
 static const unsigned long SERIAL_BAUD = 115200;
@@ -121,6 +177,9 @@ void printHelp() {
   Serial.println("set ch2pid <kp> <ki> <kd>");
   Serial.println("set ch1min <0-255>   CH1 minimum duty");
   Serial.println("set ch2min <0-255>   CH2 minimum duty");
+  Serial.println("save                 persist parameters to EEPROM");
+  Serial.println("load                 reload parameters from EEPROM");
+  Serial.println("defaults             restore config.h defaults (not saved)");
 }
 
 void handleSet(char *key) {
@@ -156,6 +215,12 @@ void processCommand(char *line) {
   else if (strcmp(cmd, "status") == 0) printStatus();
   else if (strcmp(cmd, "get") == 0) printParams();
   else if (strcmp(cmd, "set") == 0) handleSet(strtok(NULL, " "));
+  else if (strcmp(cmd, "save") == 0) { saveSettings(); Serial.println("settings saved to EEPROM"); }
+  else if (strcmp(cmd, "load") == 0) {
+    if (loadSettings()) { Serial.println("settings loaded from EEPROM"); printParams(); }
+    else Serial.println("no valid settings in EEPROM");
+  }
+  else if (strcmp(cmd, "defaults") == 0) { loadDefaults(); Serial.println("config.h defaults restored (use 'save' to persist)"); }
   else Serial.println("unknown command, 'help' for list");
 }
 
@@ -222,6 +287,8 @@ void setup() {
 
   // Startup info over serial
   Serial.println("=== Dew Heater (Nano v3) ===");
+  Serial.println(loadSettings() ? "EEPROM: saved settings loaded"
+                              : "EEPROM: none found, using config.h defaults");
   Serial.print("BME280 @0x"); Serial.print(BME280_ADDRESS, HEX);
   Serial.println(sensorOk ? " OK" : " NOT FOUND (heaters will stay OFF)");
   Serial.println("OLED 128x64 @0x3C, CH1 PWM=D9 ring-therm=A1, CH2 PWM=D10 therm=A0");

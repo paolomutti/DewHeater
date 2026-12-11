@@ -69,8 +69,12 @@ prints the BME280 detection result, the pin map and all current parameters.
 | `set ch1pid <kp> <ki> <kd>` | CH1 PID gains (integral reset) |
 | `set ch2pid <kp> <ki> <kd>` | CH2 PID gains (integral reset) |
 | `set ch1min <0-255>` / `set ch2min <0-255>` | minimum duty per channel |
+| `save` | persist current parameters to EEPROM |
+| `load` | reload parameters from EEPROM |
+| `defaults` | restore `config.h` defaults (not saved until `save`) |
 
-Settings are runtime-only (not persisted to EEPROM).
+Parameters are persisted in EEPROM (address 0, magic byte `0xD1` guards
+against stale/garbage data); saved settings are loaded automatically at boot.
 
 ## Control logic
 
