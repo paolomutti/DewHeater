@@ -36,11 +36,15 @@ void setup() {
   analogWrite(PIN_HEATER_CH2, 0);
 
   serialInit();
+  Serial.println(F("boot: serial OK (use 115200 baud)"));
 
   Wire.begin();
   Wire.setClock(400000);
+  Serial.println(F("boot: i2c up"));
 
-  displayInit();
+  bool oledOk = displayInit();
+  Serial.println(oledOk ? F("boot: OLED OK") : F("boot: OLED NOT found"));
+
   sensorOk = sensorsInit();
 
   // Startup info over serial
