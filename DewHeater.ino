@@ -44,13 +44,13 @@ void setup() {
   sensorOk = sensorsInit();
 
   // Startup info over serial
-  Serial.println("=== Dew Heater (Nano v3) ===");
-  Serial.println(loadSettings() ? "EEPROM: saved settings loaded"
-                              : "EEPROM: none found, using config.h defaults");
-  Serial.print("BME280 @0x"); Serial.print(BME280_ADDRESS, HEX);
-  Serial.println(sensorOk ? " OK" : " NOT FOUND (heaters will stay OFF)");
-  Serial.println("OLED 128x64 @0x3C, CH1 PWM=D9 ring-therm=A1, CH2 PWM=D10 therm=A0");
-  Serial.println("Type 'help' for commands.");
+  Serial.println(F("=== Dew Heater (Nano v3) ==="));
+  Serial.println(loadSettings() ? F("EEPROM: saved settings loaded")
+                              : F("EEPROM: none found, using config.h defaults"));
+  Serial.print(F("BME280 @0x")); Serial.print(BME280_I2C_ADDR, HEX);
+  Serial.println(sensorOk ? F(" OK") : F(" NOT FOUND (heaters will stay OFF)"));
+  Serial.println(F("OLED 128x64 @0x3C, CH1 PWM=D9 ring-therm=A1, CH2 PWM=D10 therm=A0"));
+  Serial.println(F("Type 'help' for commands."));
   printParams();
 }
 

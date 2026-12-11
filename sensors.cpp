@@ -23,7 +23,7 @@ static float readThermistorC(uint8_t pin) {
 }
 
 bool sensorsInit() {
-  if (bme.begin(BME280_ADDRESS)) return true;
+  if (bme.begin(BME280_I2C_ADDR)) return true;
   return bme.begin(0x77); // fallback alt address
 }
 

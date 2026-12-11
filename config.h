@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Arduino.h>
+
 // ---- Pins (Arduino Nano v3) ----
 static const uint8_t PIN_HEATER_CH1 = 9;  // D9 PWM  -> Celestron dew ring trigger
 static const uint8_t PIN_HEATER_CH2 = 10; // D10 PWM -> second heater channel trigger
@@ -9,7 +11,7 @@ static const uint8_t PIN_THERM_CH2   = A0; // 10k NTC on the second heater chann
 
 // ---- I2C addresses ----
 static const uint8_t OLED_ADDRESS   = 0x3C; // 128x64 SSD1306 module
-static const uint8_t BME280_ADDRESS = 0x76; // SDO -> GND; use 0x77 if SDO -> VCC
+static const uint8_t BME280_I2C_ADDR = 0x76; // SDO -> GND; use 0x77 if SDO -> VCC
 
 // ---- Channel 1 PID: ring temp held at dewPoint + DEW_MARGIN_C ----
 static const float   DEW_MARGIN_C = 2.0f;

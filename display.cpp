@@ -13,8 +13,9 @@ void displayInit() {
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
-  display.println("Dew Heater");
-  display.println("booting...");
+  display.println(F("Dew Heater"));
+  display.setCursor(0, 10);
+  display.println(F("booting..."));
   display.display();
 }
 
@@ -22,20 +23,24 @@ void drawScreen() {
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0, 0);
-  char line[24];
   if (!sensorOk) {
-    display.println("BME280 not found!");
-    display.println("heaters OFF");
+    display.setCursor(0, 0);
+    display.println(F("BME280 not found!"));
+    display.setCursor(0, 16);
+    display.println(F("heaters OFF"));
   } else {
-    snprintf(line, sizeof(line), "Amb %4.1fC RH %3.0f%%", ambTempC, ambHum);
-    display.println(line);
-    snprintf(line, sizeof(line), "%4.0fhPa DP %4.1fC", pressureHpa, dewPointC);
-    display.println(line);
+    display.setCursor(0, 0);
+    display.print(F("Amb ")); display.print(ambTempC, 1);
+    display.print(F("C RH ")); display.print(ambHum, 0); display.println('%');
+    display.setCursor(0, 8);
+    display.print(pressureHpa, 0); display.print(F("hPa DP "));
+    display.print(dewPointC, 1); display.println('C');
   }
-  snprintf(line, sizeof(line), "CH1ring %4.1fC %3d", ringTempC, dutyCh1);
-  display.println(line);
-  snprintf(line, sizeof(line), "CH2thrm %4.1fC %3d", ch2TempC, dutyCh2);
-  display.println(line);
+  display.setCursor(0, 32);
+  display.print(F("CH1ring ")); display.print(ringTempC, 1);
+  display.print(' '); display.println(dutyCh1);
+  display.setCursor(0, 48);
+  display.print(F("CH2thrm ")); display.print(ch2TempC, 1);
+  display.print(' '); display.println(dutyCh2);
   display.display();
 }
