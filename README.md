@@ -54,6 +54,24 @@ CH1ring 12.5C 120
 CH2thrm 25.0C  80
 ```
 
+## Serial interface (115200 baud)
+
+Open the Serial Monitor / Plotter and type `help`. At startup the firmware
+prints the BME280 detection result, the pin map and all current parameters.
+
+| Command | Effect |
+|---------|--------|
+| `help` | list commands |
+| `status` | ambient T/RH/P/DP, both channel temps and duties |
+| `get` | dump all tunable parameters |
+| `set margin <C>` | dew margin above dew point (CH1 setpoint offset) |
+| `set setpoint <C>` | CH2 temperature setpoint |
+| `set ch1pid <kp> <ki> <kd>` | CH1 PID gains (integral reset) |
+| `set ch2pid <kp> <ki> <kd>` | CH2 PID gains (integral reset) |
+| `set ch1min <0-255>` / `set ch2min <0-255>` | minimum duty per channel |
+
+Settings are runtime-only (not persisted to EEPROM).
+
 ## Control logic
 
 - Each channel has its own PID (`PID` struct in `dew_heater.ino`) with
