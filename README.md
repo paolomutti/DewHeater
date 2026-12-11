@@ -1,21 +1,23 @@
 # Dew Heater — Celestron ring (Arduino Nano v3)
 
-Two-channel heater controller:
+Two-channel heater controller, each channel regulated by its own PID:
 
 - **CH1 — Celestron dew ring**: the ring's built-in 10k NTC temperature sensor
-  (on A1) is the feedback; the BME280 supplies ambient humidity/temperature to
-  compute the dew point (Magnus formula), and CH1 PWM is regulated to keep the
-  ring at `dewPoint + DEW_MARGIN_C`.
-- **CH2 — second heater channel**: a 10k NTC thermistor on A0 holds the channel
-  at `CH2_SETPOINT_C`.
+  (on A1) is the process variable; setpoint is `dewPoint + DEW_MARGIN_C`, where
+  the dew point (Magnus formula) comes from the BME280's ambient temp/humidity.
+- **CH2 — second heater channel**: 10k NTC thermistor on A0, held at
+  `CH2_SETPOINT_C`.
+
+**Fail-safe**: if the BME280 is not detected, both heaters stay off and the
+OLED shows an error.
 
 A 128x64 I2C OLED shows ambient temperature, humidity, pressure, dew point, and
 both channel temperatures with their duty cycles.
 
 ## Files
 
-- `dew_heater.ino` — main sketch (setup/loop, dew point, control, display)
-- `config.h` — pins, I2C addresses, thermistor constants, control tuning
+- `dew_heater.ino` — main sketch (PID, setup/loop, dew point, display)
+- `config.h` — pins, I2C addresses, thermistor constants, PID tuning
 - `README.md` — this file
 
 ## Required libraries (Arduino IDE -> Library Manager)
@@ -52,13 +54,13 @@ CH1ring 12.5C 120
 CH2thrm 25.0C  80
 ```
 
-CH1 shows the ring's own sensor temperature; CH2 shows its thermistor temperature.
-
 ## Control logic
 
-- CH1: duty proportional to `(dewPoint + DEW_MARGIN_C) - ringTemp`, clamped to
-  `[MIN_DUTY_CH1, 255]`; zero when the ring is at/above target. If the BME280
-  is missing there is no dew point, so CH1 stays off (fail-safe).
-- CH2: duty proportional to `CH2_SETPOINT_C - ch2Temp`, clamped to
-  `[MIN_DUTY_CH2, 255]`; zero when at/above setpoint. Works without the BME280.
-- Tune `DEW_MARGIN_C`, `KP_*`, `MIN_DUTY_*` and `CH2_SETPOINT_C` in `config.h`.
+- Each channel has its own PID (`PID` struct in `dew_heater.ino`) with
+  conditional integration as anti-windup, output clamped to `[0, 255]`.
+- CH1 setpoint: `dewPoint + DEW_MARGIN_C`; CH2 setpoint: `CH2_SETPOINT_C`.
+- A per-channel `MIN_DUTY_*` is applied whenever the PID output is non-zero.
+- PID runs at `SENSOR_INTERVAL_MS` (2 s); `PID_DT_S` is derived from it.
+- Tune `CH1_K*`, `CH2_K*`, `MIN_DUTY_*`, `DEW_MARGIN_C`, `CH2_SETPOINT_C` in
+  `config.h` — the shipped values are conservative starting points; verify on the
+  bench before a night out.

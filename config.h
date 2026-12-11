@@ -11,15 +11,19 @@ static const uint8_t PIN_THERM_CH2   = A0; // 10k NTC on the second heater chann
 static const uint8_t OLED_ADDRESS   = 0x3C; // 128x64 SSD1306 module
 static const uint8_t BME280_ADDRESS = 0x76; // SDO -> GND; use 0x77 if SDO -> VCC
 
-// ---- Channel 1: Celestron ring, dew-point control on the ring's own sensor ----
-static const float   DEW_MARGIN_C  = 2.0f;  // heat while ringT < dewpoint + margin
-static const float   KP_CH1        = 40.0f; // duty points per degree of error
-static const uint8_t MIN_DUTY_CH1  = 60;   // minimum duty once heating
+// ---- Channel 1 PID: ring temp held at dewPoint + DEW_MARGIN_C ----
+static const float   DEW_MARGIN_C = 2.0f;
+static const float   CH1_KP = 40.0f;  // duty per degree of error
+static const float   CH1_KI = 5.0f;   // duty per degree-second (integral)
+static const float   CH1_KD = 10.0f;  // duty per degree/second (derivative)
+static const uint8_t MIN_DUTY_CH1 = 60; // minimum duty once heating
 
-// ---- Channel 2: thermistor-feedback setpoint control ----
-static const float   CH2_SETPOINT_C = 30.0f; // hold thermistor at this temperature
-static const float   KP_CH2         = 20.0f;
-static const uint8_t MIN_DUTY_CH2   = 40;
+// ---- Channel 2 PID: thermistor held at CH2_SETPOINT_C ----
+static const float   CH2_SETPOINT_C = 30.0f;
+static const float   CH2_KP = 20.0f;
+static const float   CH2_KI = 3.0f;
+static const float   CH2_KD = 5.0f;
+static const uint8_t MIN_DUTY_CH2 = 40;
 
 static const uint8_t PWM_MAX = 255;
 
@@ -31,5 +35,6 @@ static const float THERM_PULLUP = 10000.0f; // pull-up resistor
 static const float T25_K        = 298.15f;  // 25C in Kelvin
 
 // ---- Timing ----
-static const unsigned long SENSOR_INTERVAL_MS  = 2000;
+static const unsigned long SENSOR_INTERVAL_MS  = 2000; // PID update period
 static const unsigned long DISPLAY_INTERVAL_MS = 1000;
+static const float         PID_DT_S            = SENSOR_INTERVAL_MS / 1000.0f;
