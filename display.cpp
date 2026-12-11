@@ -11,6 +11,11 @@ bool displayInit() {
   if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
     if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3D)) return false; // alt address
   }
+  display.dim(false); // apply begin()'s contrast (0xCF for 128x64)
+  // self-test: full-white flash so a dead panel is obvious
+  display.fillRect(0, 0, 128, 64, SSD1306_WHITE);
+  display.display();
+  delay(200);
   display.clearDisplay();
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);

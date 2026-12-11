@@ -43,19 +43,11 @@ static void printStatus() {
 }
 
 static void printHelp() {
-  Serial.println(F("--- commands ---"));
-  Serial.println(F("help                 this list"));
-  Serial.println(F("status               sensor readings + duties"));
-  Serial.println(F("get                  current parameters"));
-  Serial.println(F("set margin <C>       dew margin above dew point (CH1)"));
-  Serial.println(F("set setpoint <C>     CH2 temperature setpoint"));
-  Serial.println(F("set ch1pid <kp> <ki> <kd>"));
-  Serial.println(F("set ch2pid <kp> <ki> <kd>"));
-  Serial.println(F("set ch1min <0-255>   CH1 minimum duty"));
-  Serial.println(F("set ch2min <0-255>   CH2 minimum duty"));
-  Serial.println(F("save                 persist parameters to EEPROM"));
-  Serial.println(F("load                 reload parameters from EEPROM"));
-  Serial.println(F("defaults             restore config.h defaults (not saved)"));
+  Serial.println(F("commands: help status get"));
+  Serial.println(F("set margin <C> | setpoint <C>"));
+  Serial.println(F("set ch1pid|ch2pid <kp> <ki> <kd>"));
+  Serial.println(F("set ch1min|ch2min <0-255>"));
+  Serial.println(F("save | load | defaults"));
 }
 
 static void handleSet(char *key) {
