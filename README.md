@@ -16,8 +16,14 @@ both channel temperatures with their duty cycles.
 
 ## Files
 
-- `dew_heater.ino` — main sketch (PID, setup/loop, dew point, display)
-- `config.h` — pins, I2C addresses, thermistor constants, PID tuning
+- `DewHeater.ino` — entry point: shared state, setup/loop, control law
+- `config.h` — pins, I2C addresses, thermistor constants, PID defaults, timing
+- `state.h` — shared runtime variables (extern declarations)
+- `pid.h` — PID controller (header-only, anti-windup)
+- `sensors.h/.cpp` — BME280 + thermistor acquisition, dew-point calculation
+- `display.h/.cpp` — 128x64 OLED rendering
+- `serial_cmd.h/.cpp` — serial command interface (help/status/get/set/save/load)
+- `settings.h/.cpp` — EEPROM persistence of runtime parameters
 - `README.md` — this file
 
 ## Required libraries (Arduino IDE -> Library Manager)
