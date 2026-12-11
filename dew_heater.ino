@@ -1,31 +1,38 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <Adafruit_BMP280.h>
+#include <Adafruit_BME280.h>
 #include "config.h"
 
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
-Adafruit_BMP280 bmp;
+Adafruit_BME280 bme;
 
-float tempC = NAN, humidity = NAN, pressureHpa = NAN, dewPointC = NAN;
-uint8_t duty = 0;
+float ambTempC = NAN, ambHum = NAN, pressureHpa = NAN, dewPointC = NAN;
+float thermTempC = NAN;
+uint8_t dutyCh1 = 0, dutyCh2 = 0;
 bool sensorOk = false;
-unsigned long lastSensorMs = 0;
-unsigned long lastDisplayMs = 0;
+unsigned long lastSensorMs = 0, lastDisplayMs = 0;
 
 float computeDewPoint(float t, float rh) {
   // Magnus formula
-  const float a = 17.62f;
-  const float b = 243.12f;
+  const float a = 17.62f, b = 243.12f;
   float alpha = log(rh / 100.0f) + (a * t) / (b + t);
   return (b * alpha) / (a - alpha);
 }
 
-uint8_t computeDuty(float t, float dp) {
-  float error = (dp + DEW_MARGIN_C) - t;
+float readThermistorC() {
+  int raw = analogRead(PIN_THERMISTOR);
+  if (raw < 1) raw = 1;
+  if (raw > 1022) raw = 1022;
+  float r = THERM_PULLUP * (float)raw / (1023.0f - (float)raw);
+  float tK = 1.0f / (1.0f / T25_K + log(r / THERM_R25) / THERM_BETA);
+  return tK - 273.15f;
+}
+
+uint8_t proportionalDuty(float error, float kp, uint8_t minDuty) {
   if (error <= 0.0f) return 0;
-  float d = error * KP_PER_DEGREE;
-  if (d < MIN_DUTY) d = MIN_DUTY;
+  float d = error * kp;
+  if (d < minDuty) d = minDuty;
   if (d > PWM_MAX) d = PWM_MAX;
   return (uint8_t)d;
 }
@@ -35,28 +42,32 @@ void drawScreen() {
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0, 0);
+  char line[24];
   if (!sensorOk) {
-    display.println("BMP280 not found!");
-    display.println("Check wiring/I2C addr");
+    display.println("BME280 not found!");
+    display.println("Check wiring/I2C");
   } else {
-    char line[24];
-    snprintf(line, sizeof(line), "T  %5.1f C", tempC);      display.println(line);
-    snprintf(line, sizeof(line), "RH %5.1f %%", humidity);  display.println(line);
-    snprintf(line, sizeof(line), "DP %5.1f C", dewPointC);    display.println(line);
-    snprintf(line, sizeof(line), "P  %4.0f hPa", pressureHpa); display.println(line);
-    const char *state = duty == 0 ? "OFF" : (duty >= PWM_MAX ? "MAX" : "ON ");
-    snprintf(line, sizeof(line), "Heat %3d/255 %s", duty, state);
+    snprintf(line, sizeof(line), "Amb %4.1fC RH %3.0f%%", ambTempC, ambHum);
+    display.println(line);
+    snprintf(line, sizeof(line), "%4.0fhPa DP %4.1fC", pressureHpa, dewPointC);
     display.println(line);
   }
+  snprintf(line, sizeof(line), "CH1ring %4.1fC %3d",
+           sensorOk ? ambTempC : 0.0f, dutyCh1);
+  display.println(line);
+  snprintf(line, sizeof(line), "CH2thrm %4.1fC %3d", thermTempC, dutyCh2);
+  display.println(line);
   display.display();
 }
 
 void setup() {
-  pinMode(PIN_HEATER_PWM, OUTPUT);
-  analogWrite(PIN_HEATER_PWM, 0); // heater off at boot
+  pinMode(PIN_HEATER_CH1, OUTPUT);
+  pinMode(PIN_HEATER_CH2, OUTPUT);
+  analogWrite(PIN_HEATER_CH1, 0); // both heaters off at boot
+  analogWrite(PIN_HEATER_CH2, 0);
 
   Wire.begin();
-  Wire.setClock(400000); // fast I2C
+  Wire.setClock(400000);
 
   display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS);
   display.clearDisplay();
@@ -67,8 +78,8 @@ void setup() {
   display.println("booting...");
   display.display();
 
-  sensorOk = bmp.begin(BMP280_ADDRESS);
-  if (!sensorOk) sensorOk = bmp.begin(0x77); // fallback alt address
+  sensorOk = bme.begin(BME280_ADDRESS);
+  if (!sensorOk) sensorOk = bme.begin(0x77); // fallback alt address
 }
 
 void loop() {
@@ -76,13 +87,20 @@ void loop() {
 
   if (sensorOk && now - lastSensorMs >= SENSOR_INTERVAL_MS) {
     lastSensorMs = now;
-    tempC       = bmp.readTemperature();
-    humidity    = bmp.readHumidity();
-    pressureHpa = bmp.readPressure() / 100.0f;
-    dewPointC   = computeDewPoint(tempC, humidity);
-    duty        = computeDuty(tempC, dewPointC);
-    analogWrite(PIN_HEATER_PWM, duty);
+    ambTempC    = bme.readTemperature();
+    ambHum      = bme.readHumidity();
+    pressureHpa = bme.readPressure() / 100.0f;
+    dewPointC   = computeDewPoint(ambTempC, ambHum);
+    // CH1: dew-point proportional control on the Celestron ring
+    dutyCh1 = proportionalDuty((dewPointC + DEW_MARGIN_C) - ambTempC,
+                                KP_CH1, MIN_DUTY_CH1);
+    analogWrite(PIN_HEATER_CH1, dutyCh1);
   }
+
+  // CH2: thermistor feedback, runs even if the BME280 is missing
+  thermTempC = readThermistorC();
+  dutyCh2 = proportionalDuty(CH2_SETPOINT_C - thermTempC, KP_CH2, MIN_DUTY_CH2);
+  analogWrite(PIN_HEATER_CH2, dutyCh2);
 
   if (now - lastDisplayMs >= DISPLAY_INTERVAL_MS) {
     lastDisplayMs = now;
