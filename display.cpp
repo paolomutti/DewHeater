@@ -1,69 +1,73 @@
 #include "display.h"
 #include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <U8g2lib.h>
 #include "config.h"
 #include "state.h"
 
-static Adafruit_SSD1306 display(128, 64, &Wire, -1);
+// SH1106 driver also works on most SSD1306 128x64 modules.
+// Page-buffer mode (_1_) keeps RAM low: only 128 bytes for the buffer.
+static U8G2_SH1106_128X64_NONAME_1_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 
-static void oledRawCmd(uint8_t addr, uint8_t c1, uint8_t c2) {
-  Wire.beginTransmission(addr);
-  Wire.write(0x00); // command stream
-  Wire.write(c1);
-  Wire.write(c2);
-  Wire.endTransmission();
+static void putStr(uint8_t row, const char *s) {
+  oled.setCursor(0, row * 10 + 8);
+  oled.print(s);
+}
+
+static void putFloat(uint8_t row, const char *label, float v, uint8_t decimals) {
+  char buf[12];
+  dtostrf(v, 0, decimals, buf);
+  oled.setCursor(0, row * 10 + 8);
+  oled.print(label);
+  oled.print(buf);
+}
+
+static void drawContent() {
+  if (!sensorOk) {
+    putStr(0, "BME280 not found!");
+    putStr(2, "heaters OFF");
+  } else {
+    putFloat(0, "Amb ", ambTempC, 1);
+    oled.print('C');
+    char rh[8];
+    dtostrf(ambHum, 0, 0, rh);
+    oled.print(" RH "); oled.print(rh); oled.print('%');
+    oled.setCursor(0, 18);
+    char p[8];
+    dtostrf(pressureHpa, 0, 0, p);
+    oled.print(p); oled.print("hPa DP ");
+    char dp[8];
+    dtostrf(dewPointC, 0, 1, dp);
+    oled.print(dp); oled.print('C');
+  }
+  putFloat(3, "CH1ring ", ringTempC, 1);
+  oled.print(' '); oled.print(dutyCh1);
+  putFloat(4, "CH2thrm ", ch2TempC, 1);
+  oled.print(' '); oled.print(dutyCh2);
 }
 
 bool displayInit() {
-  uint8_t addr = OLED_ADDRESS;
-  if (!display.begin(SSD1306_SWITCHCAPVCC, addr)) {
-    addr = 0x3D; // alt address
-    if (!display.begin(SSD1306_SWITCHCAPVCC, addr)) return false;
+  Wire.beginTransmission(OLED_ADDRESS);
+  if (Wire.endTransmission() != 0) {
+    oled.setI2CAddress(0x3D * 2); // alt address
   }
-  delay(100);
-  // force display ON and max contrast via raw commands (library member is protected)
-  oledRawCmd(addr, 0x81, 0xFF); // SETCONTRAST = max
-  oledRawCmd(addr, 0xA4, 0x00); // resume to RAM content (undo all-on)
-  Wire.beginTransmission(addr); Wire.write(0x00); Wire.write(0xAF); Wire.endTransmission(); // DISPLAYON
-  display.dim(false);
+  if (!oled.begin()) return false;
+  oled.setFont(u8g2_font_6x10_tr);
+  oled.setContrast(0xFF); // max, in case the panel boots dim
   // self-test: full-white flash so a dead panel is obvious
-  display.fillRect(0, 0, 128, 64, SSD1306_WHITE);
-  display.display();
+  oled.firstPage();
+  do { oled.drawBox(0, 0, 128, 64); } while (oled.nextPage());
   delay(200);
-  display.clearDisplay();
-  display.setTextSize(1);
-  display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0, 0);
-  display.println(F("Dew Heater"));
-  display.setCursor(0, 10);
-  display.println(F("booting..."));
-  display.display();
+  oled.firstPage();
+  do {
+    oled.setCursor(0, 18);
+    oled.print(F("Dew Heater"));
+    oled.setCursor(0, 32);
+    oled.print(F("booting..."));
+  } while (oled.nextPage());
   return true;
 }
 
 void drawScreen() {
-  display.clearDisplay();
-  display.setTextSize(1);
-  display.setTextColor(SSD1306_WHITE);
-  if (!sensorOk) {
-    display.setCursor(0, 0);
-    display.println(F("BME280 not found!"));
-    display.setCursor(0, 16);
-    display.println(F("heaters OFF"));
-  } else {
-    display.setCursor(0, 0);
-    display.print(F("Amb ")); display.print(ambTempC, 1);
-    display.print(F("C RH ")); display.print(ambHum, 0); display.println('%');
-    display.setCursor(0, 8);
-    display.print(pressureHpa, 0); display.print(F("hPa DP "));
-    display.print(dewPointC, 1); display.println('C');
-  }
-  display.setCursor(0, 32);
-  display.print(F("CH1ring ")); display.print(ringTempC, 1);
-  display.print(' '); display.println(dutyCh1);
-  display.setCursor(0, 48);
-  display.print(F("CH2thrm ")); display.print(ch2TempC, 1);
-  display.print(' '); display.println(dutyCh2);
-  display.display();
+  oled.firstPage();
+  do { drawContent(); } while (oled.nextPage());
 }

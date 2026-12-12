@@ -21,15 +21,14 @@ both channel temperatures with their duty cycles.
 - `state.h` — shared runtime variables (extern declarations)
 - `pid.h` — PID controller (header-only, anti-windup)
 - `sensors.h/.cpp` — BME280 + thermistor acquisition, dew-point calculation
-- `display.h/.cpp` — 128x64 OLED rendering
+- `display.h/.cpp` — 128x64 OLED rendering (U8g2, SH1106/SSD1306 compatible)
 - `serial_cmd.h/.cpp` — serial command interface (help/status/get/set/save/load)
 - `settings.h/.cpp` — EEPROM persistence of runtime parameters
 - `README.md` — this file
 
 ## Required libraries (Arduino IDE -> Library Manager)
 
-- Adafruit SSD1306
-- Adafruit GFX Library
+- U8g2 (drives both SH1106 and SSD1306 128x64 panels)
 - Adafruit BME280 Library
 
 ## Wiring
