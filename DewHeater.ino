@@ -1,4 +1,5 @@
 #include <Wire.h>
+#include <avr/io.h>
 #include "config.h"
 #include "state.h"
 #include "pid.h"
@@ -36,26 +37,40 @@ void setup() {
   analogWrite(PIN_HEATER_CH2, 0);
 
   serialInit();
-  Serial.println(F("boot: serial OK (use 115200 baud)"));
+
+  // Reset cause: print the full banner only on a cold power-on reset,
+  // so a reset loop does not spam the serial monitor.
+  uint8_t mcusr = MCUSR;
+  MCUSR = 0; // clear flags for next reset
+  bool coldBoot = mcusr & (1 << PORF);
+  if (!coldBoot) {
+    Serial.print(F("boot: warm reset, MCUSR=0x"));
+    Serial.println(mcusr, HEX);
+  } else {
+    Serial.println(F("=== Dew Heater (Nano v3), cold boot ==="));
+  }
 
   Wire.begin();
   Wire.setClock(400000);
-  Serial.println(F("boot: i2c up"));
 
   bool oledOk = displayInit();
-  Serial.println(oledOk ? F("boot: OLED OK") : F("boot: OLED NOT found"));
+  if (coldBoot || oledOk) {
+    Serial.println(oledOk ? F("boot: OLED OK") : F("boot: OLED NOT found"));
+  }
 
   sensorOk = sensorsInit();
 
-  // Startup info over serial
-  Serial.println(F("=== Dew Heater (Nano v3) ==="));
-  Serial.println(loadSettings() ? F("EEPROM: saved settings loaded")
-                              : F("EEPROM: none found, using config.h defaults"));
-  Serial.print(F("BME280 @0x")); Serial.print(BME280_I2C_ADDR, HEX);
-  Serial.println(sensorOk ? F(" OK") : F(" NOT FOUND (heaters will stay OFF)"));
-  Serial.println(F("OLED 128x64 @0x3C, CH1 PWM=D9 ring-therm=A1, CH2 PWM=D10 therm=A0"));
-  Serial.println(F("Type 'help' for commands."));
-  printParams();
+  if (coldBoot) {
+    Serial.println(loadSettings() ? F("EEPROM: saved settings loaded")
+                                : F("EEPROM: none found, using config.h defaults"));
+    Serial.print(F("BME280 @0x")); Serial.print(BME280_I2C_ADDR, HEX);
+    Serial.println(sensorOk ? F(" OK") : F(" NOT FOUND (heaters will stay OFF)"));
+    Serial.println(F("Type 'help' for commands."));
+    printParams();
+  } else {
+    Serial.print(F("BME280 "));
+    Serial.println(sensorOk ? F("OK") : F("FAIL"));
+  }
 }
 
 void loop() {
