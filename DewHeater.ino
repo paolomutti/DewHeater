@@ -33,12 +33,14 @@ static uint8_t applyMinDuty(float output, uint8_t minDuty) {
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, HIGH); // solid = setup() in progress
   pinMode(PIN_HEATER_CH1, OUTPUT);
   pinMode(PIN_HEATER_CH2, OUTPUT);
   analogWrite(PIN_HEATER_CH1, 0); // both heaters off at boot
   analogWrite(PIN_HEATER_CH2, 0);
 
   serialInit();
+  Serial.print(F("s0 "));
 
   // Reset cause: print the full banner only on a cold power-on reset,
   // so a reset loop does not spam the serial monitor.
@@ -54,13 +56,17 @@ void setup() {
 
   Wire.begin();
   Wire.setClock(400000);
+  Serial.print(F("s1 "));
 
   bool oledOk = displayInit();
+  Serial.print(F("s2 "));
   if (coldBoot || oledOk) {
     Serial.println(oledOk ? F("boot: OLED OK") : F("boot: OLED NOT found"));
   }
 
   sensorOk = sensorsInit();
+  Serial.println(F("s3"));
+  digitalWrite(LED_BUILTIN, LOW); // setup done, loop() heartbeat takes over
 
   if (coldBoot) {
     Serial.println(loadSettings() ? F("EEPROM: saved settings loaded")
