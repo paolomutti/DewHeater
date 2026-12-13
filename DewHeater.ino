@@ -55,7 +55,7 @@ void setup() {
   }
 
   Wire.begin();
-  Wire.setClock(400000);
+  Wire.setClock(100000); // conservative bus speed for mixed modules
   Serial.print(F("s1 "));
 
   bool oledOk = displayInit();

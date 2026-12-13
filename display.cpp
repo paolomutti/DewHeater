@@ -50,12 +50,15 @@ bool displayInit() {
   if (Wire.endTransmission() != 0) {
     oled.setI2CAddress(0x3D * 2); // alt address
   }
+  Serial.print(F("s1a "));
   if (!oled.begin()) return false;
+  Serial.print(F("s1b "));
   oled.setFont(u8g2_font_6x10_tr);
   oled.setContrast(0xFF); // max, in case the panel boots dim
   // self-test: full-white flash so a dead panel is obvious
   oled.firstPage();
   do { oled.drawBox(0, 0, 128, 64); } while (oled.nextPage());
+  Serial.print(F("s1c "));
   delay(200);
   oled.firstPage();
   do {
@@ -64,6 +67,7 @@ bool displayInit() {
     oled.setCursor(0, 32);
     oled.print(F("booting..."));
   } while (oled.nextPage());
+  Serial.print(F("s1d "));
   return true;
 }
 
