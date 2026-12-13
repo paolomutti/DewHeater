@@ -22,7 +22,8 @@ float ringTempC = NAN, ch2TempC = NAN;
 uint8_t dutyCh1 = 0, dutyCh2 = 0;
 bool sensorOk = false;
 
-static unsigned long lastSensorMs = 0, lastDisplayMs = 0;
+static unsigned long lastSensorMs = 0, lastDisplayMs = 0, lastBlinkMs = 0;
+static bool ledState = false;
 
 static uint8_t applyMinDuty(float output, uint8_t minDuty) {
   if (output <= 0.0f) return 0;
@@ -31,6 +32,7 @@ static uint8_t applyMinDuty(float output, uint8_t minDuty) {
 }
 
 void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
   pinMode(PIN_HEATER_CH1, OUTPUT);
   pinMode(PIN_HEATER_CH2, OUTPUT);
   analogWrite(PIN_HEATER_CH1, 0); // both heaters off at boot
@@ -75,6 +77,13 @@ void setup() {
 
 void loop() {
   unsigned long now = millis();
+
+  // heartbeat: if this stops blinking before a reset, loop() crashed
+  if (now - lastBlinkMs >= 500) {
+    lastBlinkMs = now;
+    ledState = !ledState;
+    digitalWrite(LED_BUILTIN, ledState);
+  }
 
   handleSerial();
 
