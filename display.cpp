@@ -41,8 +41,10 @@ static void drawContent() {
   }
   putFloat(3, "CH1ring ", ringTempC, 1);
   oled.print(' '); oled.print(dutyCh1);
+  oled.print(manualCh1 ? " M" : " A");
   putFloat(4, "CH2thrm ", ch2TempC, 1);
   oled.print(' '); oled.print(dutyCh2);
+  oled.print(manualCh2 ? " M" : " A");
 }
 
 bool displayInit() {

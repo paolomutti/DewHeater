@@ -7,6 +7,10 @@ static const uint8_t PIN_HEATER_CH1 = 9;  // D9 PWM  -> Celestron dew ring trigg
 static const uint8_t PIN_HEATER_CH2 = 10; // D10 PWM -> second heater channel trigger
 static const uint8_t PIN_THERM_CH1   = A0; // 10k NTC built into the Celestron ring
 static const uint8_t PIN_THERM_CH2   = A1; // 10k NTC on the second heater channel
+static const uint8_t PIN_MODE_CH1    = 2;  // D2, INPUT_PULLUP: LOW (switch to GND) = manual
+static const uint8_t PIN_MODE_CH2    = 3;  // D3, same
+static const uint8_t PIN_POT_CH1     = A2; // manual duty for CH1 (0-1023 -> 0-255)
+static const uint8_t PIN_POT_CH2     = A3; // manual duty for CH2
 // I2C bus on Nano: SDA = A4, SCL = A5 (shared by OLED and BME280)
 
 // ---- I2C addresses ----

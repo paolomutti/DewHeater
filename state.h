@@ -17,4 +17,5 @@ extern uint8_t minDutyCh2;
 extern float ambTempC, ambHum, pressureHpa, dewPointC;
 extern float ringTempC, ch2TempC;
 extern uint8_t dutyCh1, dutyCh2;
+extern bool manualCh1, manualCh2; // true = manual mode (pot controls duty)
 extern bool sensorOk;

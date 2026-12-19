@@ -43,6 +43,10 @@ both channel temperatures with their duty cycles.
 | D10 (PWM) | CH2 trigger signal input |
 | A0 | Ring thermistor divider: 10k pull-up to 5V, ring's NTC from A0 to GND |
 | A1 | CH2 thermistor divider: 10k pull-up to 5V, NTC from A1 to GND |
+| A2 | CH1 manual-mode potentiometer (wiper), ends to 5V/GND |
+| A3 | CH2 manual-mode potentiometer (wiper), ends to 5V/GND |
+| D2 | CH1 mode switch to GND (open = auto, closed = manual) |
+| D3 | CH2 mode switch to GND (open = auto, closed = manual) |
 
 Each heater is powered from an external 12V supply through its trigger
 module's load terminals — never from the Nano's 5V pin. Fuse the 12V line and
@@ -84,7 +88,13 @@ against stale/garbage data); saved settings are loaded automatically at boot.
 
 - Each channel has its own PID (`PID` struct in `dew_heater.ino`) with
   conditional integration as anti-windup, output clamped to `[0, 255]`.
-- CH1 and CH2 setpoint: `dewPoint + DEW_MARGIN_C` (both channels track the dew point).
+- **Auto mode** (mode switch open): setpoint `dewPoint + DEW_MARGIN_C` for both
+  channels.
+- **Manual mode** (mode switch closed to GND): the channel's potentiometer
+  (A2/A3) sets duty directly, 0–255; the PID is reset while in manual so it
+  doesn't wind up.
+- Fail-safe unchanged: no BME280 -> both heaters off in either mode.
+- OLED/serial show each channel's mode (`A`/`M` / `auto`/`MANUAL`).
 - A per-channel `MIN_DUTY_*` is applied whenever the PID output is non-zero.
 - PID runs at `SENSOR_INTERVAL_MS` (2 s); `PID_DT_S` is derived from it.
 - Tune `CH1_K*`, `CH2_K*`, `MIN_DUTY_*`, `DEW_MARGIN_C` in `config.h` — the

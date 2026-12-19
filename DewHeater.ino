@@ -19,6 +19,7 @@ uint8_t minDutyCh2 = MIN_DUTY_CH2;
 float ambTempC = NAN, ambHum = NAN, pressureHpa = NAN, dewPointC = NAN;
 float ringTempC = NAN, ch2TempC = NAN;
 uint8_t dutyCh1 = 0, dutyCh2 = 0;
+bool manualCh1 = false, manualCh2 = false;
 bool sensorOk = false;
 
 static unsigned long lastSensorMs = 0, lastDisplayMs = 0, lastBlinkMs = 0;
@@ -33,6 +34,8 @@ static uint8_t applyMinDuty(float output, uint8_t minDuty) {
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, HIGH); // solid = setup() in progress
+  pinMode(PIN_MODE_CH1, INPUT_PULLUP); // mode switches: open = auto, to GND = manual
+  pinMode(PIN_MODE_CH2, INPUT_PULLUP);
   pinMode(PIN_HEATER_CH1, OUTPUT);
   pinMode(PIN_HEATER_CH2, OUTPUT);
   analogWrite(PIN_HEATER_CH1, 0); // both heaters off at boot
@@ -95,13 +98,23 @@ void loop() {
   if (now - lastSensorMs >= SENSOR_INTERVAL_MS) {
     lastSensorMs = now;
     sensorsUpdate();
+    manualCh1 = digitalRead(PIN_MODE_CH1) == LOW;
+    manualCh2 = digitalRead(PIN_MODE_CH2) == LOW;
     if (sensorOk) {
-      // CH1: ring held at dew point + margin
-      dutyCh1 = applyMinDuty(pidCh1.update(dewPointC + dewMarginC, ringTempC, PID_DT_S, PWM_MAX),
-                             minDutyCh1);
-      // CH2: same dew-point-based setpoint as CH1
-      dutyCh2 = applyMinDuty(pidCh2.update(dewPointC + dewMarginC, ch2TempC, PID_DT_S, PWM_MAX),
-                             minDutyCh2);
+      if (manualCh1) { // manual: potentiometer sets duty, PID reset to avoid windup
+        dutyCh1 = analogRead(PIN_POT_CH1) >> 2;
+        pidCh1.reset();
+      } else {         // auto: ring held at dew point + margin
+        dutyCh1 = applyMinDuty(pidCh1.update(dewPointC + dewMarginC, ringTempC, PID_DT_S, PWM_MAX),
+                               minDutyCh1);
+      }
+      if (manualCh2) {
+        dutyCh2 = analogRead(PIN_POT_CH2) >> 2;
+        pidCh2.reset();
+      } else {
+        dutyCh2 = applyMinDuty(pidCh2.update(dewPointC + dewMarginC, ch2TempC, PID_DT_S, PWM_MAX),
+                               minDutyCh2);
+      }
     } else {
       // fail-safe: no BME280 -> both heaters off, PIDs reset
       dutyCh1 = 0;

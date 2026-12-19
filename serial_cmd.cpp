@@ -35,10 +35,12 @@ static void printStatus() {
     Serial.print(pressureHpa, 0); Serial.print(F(" / "));
     Serial.println(dewPointC, 1);
   }
-  Serial.print(F("CH1 ring C / duty : ")); Serial.print(ringTempC, 1);
-  Serial.print(F(" / ")); Serial.println(dutyCh1);
-  Serial.print(F("CH2 thrm C / duty : ")); Serial.print(ch2TempC, 1);
-  Serial.print(F(" / ")); Serial.println(dutyCh2);
+  Serial.print(F("CH1 ring C / duty / mode : ")); Serial.print(ringTempC, 1);
+  Serial.print(F(" / ")); Serial.print(dutyCh1);
+  Serial.println(manualCh1 ? F(" / MANUAL") : F(" / auto"));
+  Serial.print(F("CH2 thrm C / duty / mode : ")); Serial.print(ch2TempC, 1);
+  Serial.print(F(" / ")); Serial.print(dutyCh2);
+  Serial.println(manualCh2 ? F(" / MANUAL") : F(" / auto"));
 }
 
 static void printHelp() {
