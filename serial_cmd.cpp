@@ -16,7 +16,6 @@ void serialInit() {
 void printParams() {
   Serial.println(F("--- parameters ---"));
   Serial.print(F("margin_dew   C : ")); Serial.println(dewMarginC, 2);
-  Serial.print(F("setpoint_ch2 C : ")); Serial.println(ch2SetpointC, 2);
   Serial.print(F("pid_ch1 kp ki kd : ")); Serial.print(pidCh1.kp); Serial.print(' ');
   Serial.print(pidCh1.ki); Serial.print(' '); Serial.println(pidCh1.kd);
   Serial.print(F("pid_ch2 kp ki kd : ")); Serial.print(pidCh2.kp); Serial.print(' ');
@@ -44,7 +43,7 @@ static void printStatus() {
 
 static void printHelp() {
   Serial.println(F("commands: help status get"));
-  Serial.println(F("set margin <C> | setpoint <C>"));
+  Serial.println(F("set margin <C>    dew margin (both channels)"));
   Serial.println(F("set ch1pid|ch2pid <kp> <ki> <kd>"));
   Serial.println(F("set ch1min|ch2min <0-255>"));
   Serial.println(F("save | load | defaults"));
@@ -55,8 +54,6 @@ static void handleSet(char *key) {
   char *a = strtok(NULL, " ");
   if (strcmp(key, "margin") == 0 && a) {
     dewMarginC = atof(a);
-  } else if (strcmp(key, "setpoint") == 0 && a) {
-    ch2SetpointC = atof(a);
   } else if (strcmp(key, "ch1pid") == 0 && a) {
     char *b = strtok(NULL, " ");
     char *c = strtok(NULL, " ");

@@ -3,10 +3,10 @@
 Two-channel heater controller, each channel regulated by its own PID:
 
 - **CH1 — Celestron dew ring**: the ring's built-in 10k NTC temperature sensor
-  (on A1) is the process variable; setpoint is `dewPoint + DEW_MARGIN_C`, where
+  (on A0) is the process variable; setpoint is `dewPoint + DEW_MARGIN_C`, where
   the dew point (Magnus formula) comes from the BME280's ambient temp/humidity.
-- **CH2 — second heater channel**: 10k NTC thermistor on A0, held at
-  `CH2_SETPOINT_C`.
+- **CH2 — second heater channel**: 10k NTC thermistor on A1, held at
+  `dewPoint + DEW_MARGIN_C` (same setpoint as CH1).
 
 **Fail-safe**: if the BME280 is not detected, both heaters stay off and the
 OLED shows an error.
@@ -41,8 +41,8 @@ both channel temperatures with their duty cycles.
 | GND | OLED GND, BME280 GND, both triggers GND, thermistors — common ground with the 12V supply |
 | D9 (PWM) | CH1 trigger signal input (Celestron ring) |
 | D10 (PWM) | CH2 trigger signal input |
-| A1 | Ring thermistor divider: 10k pull-up to 5V, ring's NTC from A1 to GND |
-| A0 | CH2 thermistor divider: 10k pull-up to 5V, NTC from A0 to GND |
+| A0 | Ring thermistor divider: 10k pull-up to 5V, ring's NTC from A0 to GND |
+| A1 | CH2 thermistor divider: 10k pull-up to 5V, NTC from A1 to GND |
 
 Each heater is powered from an external 12V supply through its trigger
 module's load terminals — never from the Nano's 5V pin. Fuse the 12V line and
@@ -69,8 +69,7 @@ prints the BME280 detection result, the pin map and all current parameters.
 | `help` | list commands |
 | `status` | ambient T/RH/P/DP, both channel temps and duties |
 | `get` | dump all tunable parameters |
-| `set margin <C>` | dew margin above dew point (CH1 setpoint offset) |
-| `set setpoint <C>` | CH2 temperature setpoint |
+| `set margin <C>` | dew margin above dew point (setpoint offset for both channels) |
 | `set ch1pid <kp> <ki> <kd>` | CH1 PID gains (integral reset) |
 | `set ch2pid <kp> <ki> <kd>` | CH2 PID gains (integral reset) |
 | `set ch1min <0-255>` / `set ch2min <0-255>` | minimum duty per channel |
@@ -78,16 +77,16 @@ prints the BME280 detection result, the pin map and all current parameters.
 | `load` | reload parameters from EEPROM |
 | `defaults` | restore `config.h` defaults (not saved until `save`) |
 
-Parameters are persisted in EEPROM (address 0, magic byte `0xD1` guards
+Parameters are persisted in EEPROM (address 0, magic byte `0xD2` guards
 against stale/garbage data); saved settings are loaded automatically at boot.
 
 ## Control logic
 
 - Each channel has its own PID (`PID` struct in `dew_heater.ino`) with
   conditional integration as anti-windup, output clamped to `[0, 255]`.
-- CH1 setpoint: `dewPoint + DEW_MARGIN_C`; CH2 setpoint: `CH2_SETPOINT_C`.
+- CH1 and CH2 setpoint: `dewPoint + DEW_MARGIN_C` (both channels track the dew point).
 - A per-channel `MIN_DUTY_*` is applied whenever the PID output is non-zero.
 - PID runs at `SENSOR_INTERVAL_MS` (2 s); `PID_DT_S` is derived from it.
-- Tune `CH1_K*`, `CH2_K*`, `MIN_DUTY_*`, `DEW_MARGIN_C`, `CH2_SETPOINT_C` in
-  `config.h` — the shipped values are conservative starting points; verify on the
-  bench before a night out.
+- Tune `CH1_K*`, `CH2_K*`, `MIN_DUTY_*`, `DEW_MARGIN_C` in `config.h` — the
+  shipped values are conservative starting points; verify on the bench before a
+  night out.

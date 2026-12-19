@@ -10,7 +10,6 @@ extern PID pidCh2;
 
 // Runtime-tunable parameters (defaults from config.h, EEPROM-overridable)
 extern float dewMarginC;
-extern float ch2SetpointC;
 extern uint8_t minDutyCh1;
 extern uint8_t minDutyCh2;
 

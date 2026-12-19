@@ -13,7 +13,6 @@ PID pidCh1(CH1_KP, CH1_KI, CH1_KD);
 PID pidCh2(CH2_KP, CH2_KI, CH2_KD);
 
 float dewMarginC = DEW_MARGIN_C;
-float ch2SetpointC = CH2_SETPOINT_C;
 uint8_t minDutyCh1 = MIN_DUTY_CH1;
 uint8_t minDutyCh2 = MIN_DUTY_CH2;
 
@@ -100,8 +99,8 @@ void loop() {
       // CH1: ring held at dew point + margin
       dutyCh1 = applyMinDuty(pidCh1.update(dewPointC + dewMarginC, ringTempC, PID_DT_S, PWM_MAX),
                              minDutyCh1);
-      // CH2: held at its own setpoint
-      dutyCh2 = applyMinDuty(pidCh2.update(ch2SetpointC, ch2TempC, PID_DT_S, PWM_MAX),
+      // CH2: same dew-point-based setpoint as CH1
+      dutyCh2 = applyMinDuty(pidCh2.update(dewPointC + dewMarginC, ch2TempC, PID_DT_S, PWM_MAX),
                              minDutyCh2);
     } else {
       // fail-safe: no BME280 -> both heaters off, PIDs reset

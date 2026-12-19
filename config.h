@@ -5,8 +5,8 @@
 // ---- Pins (Arduino Nano v3) ----
 static const uint8_t PIN_HEATER_CH1 = 9;  // D9 PWM  -> Celestron dew ring trigger
 static const uint8_t PIN_HEATER_CH2 = 10; // D10 PWM -> second heater channel trigger
-static const uint8_t PIN_THERM_CH1   = A1; // 10k NTC built into the Celestron ring
-static const uint8_t PIN_THERM_CH2   = A0; // 10k NTC on the second heater channel
+static const uint8_t PIN_THERM_CH1   = A0; // 10k NTC built into the Celestron ring
+static const uint8_t PIN_THERM_CH2   = A1; // 10k NTC on the second heater channel
 // I2C bus on Nano: SDA = A4, SCL = A5 (shared by OLED and BME280)
 
 // ---- I2C addresses ----
@@ -20,8 +20,7 @@ static const float   CH1_KI = 5.0f;   // duty per degree-second (integral)
 static const float   CH1_KD = 10.0f;  // duty per degree/second (derivative)
 static const uint8_t MIN_DUTY_CH1 = 60; // minimum duty once heating
 
-// ---- Channel 2 PID: thermistor held at CH2_SETPOINT_C ----
-static const float   CH2_SETPOINT_C = 30.0f;
+// ---- Channel 2 PID: thermistor held at dewPoint + DEW_MARGIN_C (same as CH1) ----
 static const float   CH2_KP = 20.0f;
 static const float   CH2_KI = 3.0f;
 static const float   CH2_KD = 5.0f;
